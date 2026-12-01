@@ -75,7 +75,7 @@ The git steps run through `lazy-commit/scripts/lazy-commit.sh` (`stage`, `plan`,
 - Refuses to commit on `main` or `master`, on a detached HEAD, or while a merge, rebase, cherry-pick or revert is unfinished or a file has unresolved conflicts.
 - Blocks secret-looking paths: `.env`, `.env.*` (except `.env.example`), `*.pfx`, `*.p12`, `*.key`, `*.pem`, plus any patterns in the config.
 - Never uses `--no-verify`, `--amend`, `push`, `reset --hard`, `checkout -- .` or `clean`.
-- Never adds trailers such as `Co-Authored-By` or `Signed-off-by`, and never mentions AI in commit messages.
+- Never adds trailers such as `Co-Authored-By` or `Signed-off-by`, and never mentions AI in commit messages. A commit with the config's **AI files** scope may only name the agent or skill files it changes.
 - If a hook such as commitlint rejects a commit, the skill doesn't retry silently. It shows the hook output and proposes a fixed message, and asks for approval even when you passed `--force`.
 
 ## Project config
@@ -140,6 +140,8 @@ lazy-commit/
 │   ├── scripts/
 │   │   └── lazy-commit.sh        # git helper: stage, plan, commit, init, survey
 │   ├── references/
+│   │   ├── audit-scopes.md       # --audit-scopes steps, read only with that option
+│   │   ├── auto-setup.md         # --auto-setup steps, read only with that option
 │   │   └── guidelines.md         # QA and Deploy body rules, read only with those options
 │   └── templates/
 │       └── commit-config.md      # template written by --init and --auto-setup
