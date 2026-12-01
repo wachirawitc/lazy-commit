@@ -3,7 +3,7 @@ name: lazy-commit
 description: Commit all changes on the current branch as Conventional Commits grouped by scope, after the user approves the proposed commits (immediately with `--force`). Reads the repository's rules from `.agents/rules/git/commit-config.md` when present (`--init` creates it from the template, `--auto-setup` creates it tailored to the repository, `--audit-scopes` lists the folders and files it gives no commit scope, with recommended scopes, and adds them to the config once the user agrees); `--single-commit` puts every change except fixed-header paths into one commit; `--qa-guideline` and `--deploy-guideline` add QA and deploy lists to released commits. Use when the user asks to commit everything on the current branch or runs /lazy-commit.
 argument-hint: "[--init [path]] [--auto-setup] [--audit-scopes] [--force|-f] [--single-commit] [--skip-graphify] [--qa-guideline] [--deploy-guideline] [additional instructions]"
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 Commit every current change on the current git branch as Conventional Commits, grouped by scope, once the user approves the proposed commits, or immediately with `--force`. With `--init`, create the project config instead (**Init**); with `--auto-setup`, create it tailored to this repository (**Auto-setup**); with `--audit-scopes`, report the folders and files the config gives no scope and offer to add them (**Audit scopes**). Run this in the main session, not in a subagent: the approval question needs the user.
@@ -94,14 +94,14 @@ Skip everything else in this workflow: the other options, the additional instruc
    Recommend one shared scope for sibling folders that are one area (e.g. `apps/web/src/` and `apps/web/test/` → `web`), and never a scope the table already uses for a different area. Set Release `yes` only when a release or CI config the survey lists releases or deploys that folder on its own (read it, capped at 200 lines, only when such a file exists); otherwise `no`.
 4. Output only the report:
    - With no paths lacking a scope: `Every tracked folder and file has a commit scope in .agents/rules/git/commit-config.md.`
-   - Otherwise a Markdown table, sorted by path:
+   - Otherwise always a Markdown table with exactly two columns, sorted by path, one row per path lacking a scope, even when there is only one; never a list or prose:
 
-     | Path | Files | Status | Recommended scope | Release | Evidence |
-     |---|---|---|---|---|---|
-     | `tools/scripts/**` | 12 | no row | `tools` | no | used by 8 recent commits |
-     | `libs/legacy/**` | 30 | forbidden scope `all` | `legacy` | no | default naming |
+     | Relative path | Commit scope |
+     |---|---|
+     | `libs/legacy/**` | `legacy` |
+     | `tools/scripts/**` | `tools` |
 
-     **Files** is the tracked file count from the survey (or from `git ls-files` for a split folder). **Evidence** names the commit history count, the release or CI file, or `default naming`. Below the table, print the rows to add to the config's **Scopes** table, in its `| Path | Scope | Release |` format, inside a fenced `markdown` block.
+     **Relative path** is the path relative to the repository root, written as in the config's Path column: a folder as `<folder>/**`, a file by its path. **Commit scope** is the scope recommended in step 3. Below the table, print the rows to add to the config's **Scopes** table, in its `| Path | Scope | Release |` format, inside a fenced `markdown` block.
 5. Only when the report lists at least one path, use AskUserQuestion with a single question, "Update .agents/rules/git/commit-config.md with these scopes?", and the options:
    - `Yes` — add the recommended rows to the **Scopes** table now
    - `No` — leave the config unchanged

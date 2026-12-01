@@ -4,7 +4,7 @@ description: Alias for `/lazy-commit --force --skip-graphify` — commit all cha
 argument-hint: "[additional instructions]"
 disable-model-invocation: true
 metadata:
-  version: "1.3.0"
+  version: "1.3.1"
 ---
 
 Call the Skill tool with the skill `lazy-commit` and the args `--force --skip-graphify $ARGUMENTS`, and follow the skill it loads exactly, as if the user had typed `/lazy-commit --force --skip-graphify $ARGUMENTS`. Running this alias counts as the user's approval, just as passing `--force` does.
