@@ -1,9 +1,9 @@
 ---
 name: lazy-commit
 description: Commit all changes on the current branch as Conventional Commits grouped by scope, after the user approves the proposed commits (immediately with `--force`). Reads the repository's rules from `.agents/rules/git/commit-config.md` when present (`--init` creates it from the template, `--auto-setup` creates it tailored to the repository, `--audit-scopes` lists the folders and files it gives no commit scope, with recommended scopes, and adds them to the config once the user agrees); `--single-commit` puts every change except fixed-header paths into one commit; `--qa-guideline` and `--deploy-guideline` add QA and deploy lists to released commits. Use when the user asks to commit everything on the current branch or runs /lazy-commit.
-argument-hint: "[--init [path]] [--auto-setup] [--audit-scopes] [--force|-f] [--single-commit] [--skip-graphify] [--qa-guideline] [--deploy-guideline] [additional instructions]"
+argument-hint: "[--init|-i [path]] [--auto-setup|-a] [--audit-scopes|-u] [--force|-f] [--single-commit|-s] [--skip-graphify|-g] [--qa-guideline|-q] [--deploy-guideline|-d] [additional instructions]"
 metadata:
-  version: "1.3.1"
+  version: "1.4.0"
 ---
 
 Commit every current change on the current git branch as Conventional Commits, grouped by scope, once the user approves the proposed commits, or immediately with `--force`. With `--init`, create the project config instead (**Init**); with `--auto-setup`, create it tailored to this repository (**Auto-setup**); with `--audit-scopes`, report the folders and files the config gives no scope and offer to add them (**Audit scopes**). Run this in the main session, not in a subagent: the approval question needs the user.
@@ -12,16 +12,18 @@ Additional instructions from the user (may be empty): $ARGUMENTS
 
 ## Options
 
-- `--init [<path>]` — create the project config and stop, without committing (**Init**). The only accepted path is `.agents/rules/git/commit-config.md`, where the skill reads the config.
-- `--auto-setup` — create the project config with settings found in this repository, and stop without committing (**Auto-setup**). Takes precedence over `--init` when both are given.
-- `--audit-scopes` — list the folders and files that no row of the config's **Scopes** table maps to a scope, as a table with a recommended scope for each, then ask whether to add them to the config's **Scopes** table, and stop without staging or committing (**Audit scopes**). Takes precedence over `--init` and `--auto-setup`.
-- `--force` (alias `-f`) — commit without showing the proposal or asking. `-f` means exactly `--force` everywhere this file says `--force`. Passing `--force` is the user's approval of the commits as grouped: skip **2. Ask** and the `Committing` lines; every other rule still applies.
-- `--single-commit` — put every change into one commit, except the paths of the config's **Fixed headers** and `graphify-out/`, which keep their own commits (Propose step 2).
-- `--skip-graphify` — leave every change under `graphify-out/` uncommitted and unstaged; commit everything else.
-- `--qa-guideline` — add a `QA:` body listing what QA must test to every commit whose type releases.
-- `--deploy-guideline` — add a `Deploy:` body listing what must be deployed to every commit whose type releases. Combines with `--qa-guideline`.
+- `--init [<path>]` (alias `-i`) — create the project config and stop, without committing (**Init**). The only accepted path is `.agents/rules/git/commit-config.md`, where the skill reads the config.
+- `--auto-setup` (alias `-a`) — create the project config with settings found in this repository, and stop without committing (**Auto-setup**). Takes precedence over `--init` when both are given.
+- `--audit-scopes` (alias `-u`) — list the folders and files that no row of the config's **Scopes** table maps to a scope, as a table with a recommended scope for each, then ask whether to add them to the config's **Scopes** table, and stop without staging or committing (**Audit scopes**). Takes precedence over `--init` and `--auto-setup`.
+- `--force` (alias `-f`) — commit without showing the proposal or asking. Passing `--force` is the user's approval of the commits as grouped: skip **2. Ask** and the `Committing` lines; every other rule still applies.
+- `--single-commit` (alias `-s`) — put every change into one commit, except the paths of the config's **Fixed headers** and `graphify-out/`, which keep their own commits (Propose step 2).
+- `--skip-graphify` (alias `-g`) — leave every change under `graphify-out/` uncommitted and unstaged; commit everything else.
+- `--qa-guideline` (alias `-q`) — add a `QA:` body listing what QA must test to every commit whose type releases.
+- `--deploy-guideline` (alias `-d`) — add a `Deploy:` body listing what must be deployed to every commit whose type releases. Combines with `--qa-guideline`.
 
-Remove the options from the additional instructions before reading them. The instructions can change grouping and wording within the rules below, but never the approval step or the **Never** list.
+Each alias means exactly its long option everywhere this file names that option (e.g. `-f` is `--force`, `-s` is `--single-commit`). Aliases may be combined in one token (`-fs` is `-f -s`); a token counts as aliases only when every letter after the `-` is one of `i a u f s g q d`, and otherwise it is part of the additional instructions. The optional path for `--init` comes in the token right after `-i`, `--init`, or a combined token containing `i`. Aliases are options of this skill only: never pass them to git (`-s` is not `git commit -s`).
+
+Remove the options and aliases from the additional instructions before reading them. The instructions can change grouping and wording within the rules below, but never the approval step or the **Never** list.
 
 ## Helper script
 

@@ -1,19 +1,19 @@
 # lazy-commit
 
-Claude Code skills that commit every change on the current branch as [Conventional Commits](https://www.conventionalcommits.org/), grouped by scope. You see the proposed commits and approve them before anything is committed. Pass `--force` to skip the approval step.
+Claude Code skills that commit every change on the current branch as [Conventional Commits](https://www.conventionalcommits.org/), grouped by scope. You see the proposed commits and approve them before anything is committed. Pass `--force` (or `-f`) to skip the approval step.
 
 ## Skills
 
 | Skill | What it does |
 |---|---|
 | `/lazy-commit` | The main skill. It groups the changes into commits, writes the messages, asks for approval, then commits. |
-| `/lazy-commit-force` | Alias for `/lazy-commit --force` |
-| `/lazy-commit-no-graphify` | Alias for `/lazy-commit --force --skip-graphify` |
-| `/lazy-commit-guidelines` | Alias for `/lazy-commit --force --qa-guideline --deploy-guideline --skip-graphify` |
-| `/lazy-commit-single` | Alias for `/lazy-commit --force --single-commit` |
-| `/lazy-commit-audit-scopes` | Alias for `/lazy-commit --audit-scopes` |
+| `/lazy-commit-force` | Alias for `/lazy-commit --force` (`-f`) |
+| `/lazy-commit-no-graphify` | Alias for `/lazy-commit --force --skip-graphify` (`-fg`) |
+| `/lazy-commit-guidelines` | Alias for `/lazy-commit --force --qa-guideline --deploy-guideline --skip-graphify` (`-fqdg`) |
+| `/lazy-commit-single` | Alias for `/lazy-commit --force --single-commit` (`-fs`) |
+| `/lazy-commit-audit-scopes` | Alias for `/lazy-commit --audit-scopes` (`-u`) |
 
-The five aliases run only when you type them. Claude never picks them on its own.
+The five alias skills run only when you type them. Claude never picks them on its own.
 
 ## Installation
 
@@ -34,26 +34,26 @@ cp -r lazy-commit lazy-commit-force lazy-commit-no-graphify lazy-commit-guidelin
 Copy-Item -Recurse lazy-commit, lazy-commit-force, lazy-commit-no-graphify, lazy-commit-guidelines, lazy-commit-single, lazy-commit-audit-scopes "$env:USERPROFILE\.claude\skills\"
 ```
 
-The aliases call `lazy-commit` and need it installed at `~/.claude/skills/lazy-commit/`. The skill needs git 2.25 or later and bash (on Windows, the Git Bash that Claude Code uses).
+The alias skills call `lazy-commit` and need it installed at `~/.claude/skills/lazy-commit/`. The skill needs git 2.25 or later and bash (on Windows, the Git Bash that Claude Code uses).
 
 ## Usage
 
 ```
-/lazy-commit [--init [path]] [--auto-setup] [--audit-scopes] [--force|-f] [--single-commit] [--skip-graphify] [--qa-guideline] [--deploy-guideline] [additional instructions]
+/lazy-commit [--init|-i [path]] [--auto-setup|-a] [--audit-scopes|-u] [--force|-f] [--single-commit|-s] [--skip-graphify|-g] [--qa-guideline|-q] [--deploy-guideline|-d] [additional instructions]
 ```
 
 | Option | Effect |
 |---|---|
-| `--init` | Creates `.agents/rules/git/commit-config.md` from the template and exits without committing. The optional path must be that same path, since it's the only place the skill reads the config |
-| `--auto-setup` | Creates `.agents/rules/git/commit-config.md` filled in for the current repository (scopes from its history, commitlint and release configs, generated folders, deployable projects) and exits without committing. Never changes an existing config |
-| `--audit-scopes` | Lists the folders and files that the config's **Scopes** table gives no scope (no row, only a catch-all row, or a forbidden scope) as a table with a recommended scope for each, plus the rows to add to the config. Then asks whether to update the config: on **Yes**, adds the rows to its **Scopes** table right away. Never stages or commits |
+| `--init`, `-i` | Creates `.agents/rules/git/commit-config.md` from the template and exits without committing. The optional path must be that same path, since it's the only place the skill reads the config |
+| `--auto-setup`, `-a` | Creates `.agents/rules/git/commit-config.md` filled in for the current repository (scopes from its history, commitlint and release configs, generated folders, deployable projects) and exits without committing. Never changes an existing config |
+| `--audit-scopes`, `-u` | Lists the folders and files that the config's **Scopes** table gives no scope (no row, only a catch-all row, or a forbidden scope) as a table with a recommended scope for each, plus the rows to add to the config. Then asks whether to update the config: on **Yes**, adds the rows to its **Scopes** table right away. Never stages or commits |
 | `--force`, `-f` | Commits right away without asking. Passing it counts as your approval |
-| `--single-commit` | Puts all changes into one commit, except paths under **Fixed headers** in the config and `graphify-out/`, which keep their own commits |
-| `--skip-graphify` | Leaves changes under `graphify-out/` uncommitted |
-| `--qa-guideline` | Adds a `QA:` list of test checks to the body of each releasing commit |
-| `--deploy-guideline` | Adds a `Deploy:` list of projects and database scripts to the body of each releasing commit |
+| `--single-commit`, `-s` | Puts all changes into one commit, except paths under **Fixed headers** in the config and `graphify-out/`, which keep their own commits |
+| `--skip-graphify`, `-g` | Leaves changes under `graphify-out/` uncommitted |
+| `--qa-guideline`, `-q` | Adds a `QA:` list of test checks to the body of each releasing commit |
+| `--deploy-guideline`, `-d` | Adds a `Deploy:` list of projects and database scripts to the body of each releasing commit |
 
-Anything else you type is passed to the skill as extra instructions, for example `/lazy-commit put the docs changes in one commit`.
+Short options can be combined, e.g. `/lazy-commit -fs` is `--force --single-commit`. A dash token with any other letter, such as `-fx`, is read as part of the instructions, not as options. Anything else you type is passed to the skill as extra instructions, for example `/lazy-commit put the docs changes in one commit`.
 
 ### How it works
 
