@@ -12,8 +12,9 @@ Claude Code skills that commit every change on the current branch as [Convention
 | `/lazy-commit-guidelines` | Alias for `/lazy-commit --force --qa-guideline --deploy-guideline --skip-graphify` (`-fqdg`) |
 | `/lazy-commit-single` | Alias for `/lazy-commit --force --single-commit` (`-fs`) |
 | `/lazy-commit-audit-scopes` | Alias for `/lazy-commit --audit-scopes` (`-u`) |
+| `/lazy-commit-normalize-scope` | Alias for `/lazy-commit --normalize-scope` (`-ns`) |
 
-The five alias skills run only when you type them. Claude never picks them on its own.
+The six alias skills run only when you type them. Claude never picks them on its own.
 
 ## Installation
 
@@ -26,12 +27,12 @@ cd lazy-commit
 
 ```bash
 # macOS / Linux / Git Bash
-cp -r lazy-commit lazy-commit-force lazy-commit-no-graphify lazy-commit-guidelines lazy-commit-single lazy-commit-audit-scopes ~/.claude/skills/
+cp -r lazy-commit lazy-commit-force lazy-commit-no-graphify lazy-commit-guidelines lazy-commit-single lazy-commit-audit-scopes lazy-commit-normalize-scope ~/.claude/skills/
 ```
 
 ```powershell
 # PowerShell
-Copy-Item -Recurse lazy-commit, lazy-commit-force, lazy-commit-no-graphify, lazy-commit-guidelines, lazy-commit-single, lazy-commit-audit-scopes "$env:USERPROFILE\.claude\skills\"
+Copy-Item -Recurse lazy-commit, lazy-commit-force, lazy-commit-no-graphify, lazy-commit-guidelines, lazy-commit-single, lazy-commit-audit-scopes, lazy-commit-normalize-scope "$env:USERPROFILE\.claude\skills\"
 ```
 
 The alias skills call `lazy-commit` and need it installed at `~/.claude/skills/lazy-commit/`. The skill needs git 2.25 or later and bash (on Windows, the Git Bash that Claude Code uses).
@@ -39,7 +40,7 @@ The alias skills call `lazy-commit` and need it installed at `~/.claude/skills/l
 ## Usage
 
 ```
-/lazy-commit [--init|-i [path]] [--auto-setup|-a] [--audit-scopes|-u] [--force|-f] [--single-commit|-s] [--skip-graphify|-g] [--qa-guideline|-q] [--deploy-guideline|-d] [additional instructions]
+/lazy-commit [--init|-i [path]] [--auto-setup|-a] [--audit-scopes|-u] [--normalize-scope|-ns] [--force|-f] [--single-commit|-s] [--skip-graphify|-g] [--qa-guideline|-q] [--deploy-guideline|-d] [additional instructions]
 ```
 
 | Option | Effect |
@@ -47,13 +48,14 @@ The alias skills call `lazy-commit` and need it installed at `~/.claude/skills/l
 | `--init`, `-i` | Creates `.agents/rules/git/commit-config.md` from the template and exits without committing. The optional path must be that same path, since it's the only place the skill reads the config |
 | `--auto-setup`, `-a` | Creates `.agents/rules/git/commit-config.md` filled in for the current repository (scopes from its history, commitlint and release configs, generated folders, deployable projects) and exits without committing. Never changes an existing config |
 | `--audit-scopes`, `-u` | Lists the folders and files that the config's **Scopes** table gives no scope (no row, only a catch-all row, or a forbidden scope) as a table with a recommended scope for each, plus the rows to add to the config. Then asks whether to update the config: on **Yes**, adds the rows to its **Scopes** table right away. Never stages or commits |
+| `--normalize-scope`, `-ns` | Lists the scopes the config's **Scopes** table and recent commits name inconsistently (not kebab-case, two names for one area, duplicate, redundant or stale rows, mismatched Release values) with the normalized scope for each. Then asks whether to update the config: on **Yes**, fixes its **Scopes** section and adds retired names to the forbidden scopes, so later commits stop reusing them. Never stages, commits or rewrites past commits |
 | `--force`, `-f` | Commits right away without asking. Passing it counts as your approval |
 | `--single-commit`, `-s` | Puts all changes into one commit, except paths under **Fixed headers** in the config and `graphify-out/`, which keep their own commits |
 | `--skip-graphify`, `-g` | Leaves changes under `graphify-out/` uncommitted |
 | `--qa-guideline`, `-q` | Adds a `QA:` list of test checks to the body of each releasing commit |
 | `--deploy-guideline`, `-d` | Adds a `Deploy:` list of projects and database scripts to the body of each releasing commit |
 
-Short options can be combined, e.g. `/lazy-commit -fs` is `--force --single-commit`. A dash token with any other letter, such as `-fx`, is read as part of the instructions, not as options. Anything else you type is passed to the skill as extra instructions, for example `/lazy-commit put the docs changes in one commit`.
+Short options can be combined, e.g. `/lazy-commit -fs` is `--force --single-commit`. A dash token with any other letter, such as `-fx`, is read as part of the instructions, not as options. `-ns` is the exception: it works only on its own, never combined. Anything else you type is passed to the skill as extra instructions, for example `/lazy-commit put the docs changes in one commit`.
 
 ### How it works
 
@@ -84,7 +86,7 @@ Run `/lazy-commit --init` to create `.agents/rules/git/commit-config.md` from [`
 
 Run `/lazy-commit --auto-setup` instead to get the same file already filled in for your repository. The skill surveys the tracked layout, the types and scopes of recent commits, commitlint and release configs, CI files and generated folders, then fills only the sections it has evidence for and lists what it set and why. Review the result before your next commit.
 
-Run `/lazy-commit --audit-scopes` later to find folders and files the **Scopes** table doesn't cover yet, such as a new app. The skill recommends a scope for each one from the scopes recent commits used for that folder, or the default naming, prints the table rows to add, and asks whether to add them to the config for you.
+Run `/lazy-commit --audit-scopes` later to find folders and files the **Scopes** table doesn't cover yet, such as a new app. The skill recommends a scope for each one from the scopes recent commits used for that folder, or the default naming, prints the table rows to add, and asks whether to add them to the config for you. Run `/lazy-commit --normalize-scope` to clean up the scopes the table already has, such as `frontend` and `web` both used for `apps/web/`.
 
 | Section | Sets | Default |
 |---|---|---|
@@ -142,7 +144,8 @@ lazy-commit/
 │   ├── references/
 │   │   ├── audit-scopes.md       # --audit-scopes steps, read only with that option
 │   │   ├── auto-setup.md         # --auto-setup steps, read only with that option
-│   │   └── guidelines.md         # QA and Deploy body rules, read only with those options
+│   │   ├── guidelines.md         # QA and Deploy body rules, read only with those options
+│   │   └── normalize-scope.md    # --normalize-scope steps, read only with that option
 │   └── templates/
 │       └── commit-config.md      # template written by --init and --auto-setup
 ├── lazy-commit-audit-scopes/
@@ -153,6 +156,8 @@ lazy-commit/
 │   └── SKILL.md                  # alias: --force --qa-guideline --deploy-guideline --skip-graphify
 ├── lazy-commit-no-graphify/
 │   └── SKILL.md                  # alias: --force --skip-graphify
+├── lazy-commit-normalize-scope/
+│   └── SKILL.md                  # alias: --normalize-scope
 └── lazy-commit-single/
     └── SKILL.md                  # alias: --force --single-commit
 ```
