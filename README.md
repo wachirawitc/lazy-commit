@@ -11,8 +11,9 @@ Claude Code skills that commit every change on the current branch as [Convention
 | `/lazy-commit-no-graphify` | Alias for `/lazy-commit --force --skip-graphify` |
 | `/lazy-commit-guidelines` | Alias for `/lazy-commit --force --qa-guideline --deploy-guideline --skip-graphify` |
 | `/lazy-commit-single` | Alias for `/lazy-commit --force --single-commit` |
+| `/lazy-commit-audit-scopes` | Alias for `/lazy-commit --audit-scopes` |
 
-The four aliases run only when you type them. Claude never picks them on its own.
+The five aliases run only when you type them. Claude never picks them on its own.
 
 ## Installation
 
@@ -25,12 +26,12 @@ cd lazy-commit
 
 ```bash
 # macOS / Linux / Git Bash
-cp -r lazy-commit lazy-commit-force lazy-commit-no-graphify lazy-commit-guidelines lazy-commit-single ~/.claude/skills/
+cp -r lazy-commit lazy-commit-force lazy-commit-no-graphify lazy-commit-guidelines lazy-commit-single lazy-commit-audit-scopes ~/.claude/skills/
 ```
 
 ```powershell
 # PowerShell
-Copy-Item -Recurse lazy-commit, lazy-commit-force, lazy-commit-no-graphify, lazy-commit-guidelines, lazy-commit-single "$env:USERPROFILE\.claude\skills\"
+Copy-Item -Recurse lazy-commit, lazy-commit-force, lazy-commit-no-graphify, lazy-commit-guidelines, lazy-commit-single, lazy-commit-audit-scopes "$env:USERPROFILE\.claude\skills\"
 ```
 
 The aliases call `lazy-commit` and need it installed at `~/.claude/skills/lazy-commit/`. The skill needs git 2.25 or later and bash (on Windows, the Git Bash that Claude Code uses).
@@ -38,13 +39,14 @@ The aliases call `lazy-commit` and need it installed at `~/.claude/skills/lazy-c
 ## Usage
 
 ```
-/lazy-commit [--init [path]] [--auto-setup] [--force|-f] [--single-commit] [--skip-graphify] [--qa-guideline] [--deploy-guideline] [additional instructions]
+/lazy-commit [--init [path]] [--auto-setup] [--audit-scopes] [--force|-f] [--single-commit] [--skip-graphify] [--qa-guideline] [--deploy-guideline] [additional instructions]
 ```
 
 | Option | Effect |
 |---|---|
 | `--init` | Creates `.agents/rules/git/commit-config.md` from the template and exits without committing. The optional path must be that same path, since it's the only place the skill reads the config |
 | `--auto-setup` | Creates `.agents/rules/git/commit-config.md` filled in for the current repository (scopes from its history, commitlint and release configs, generated folders, deployable projects) and exits without committing. Never changes an existing config |
+| `--audit-scopes` | Lists the folders and files that the config's **Scopes** table gives no scope (no row, only a catch-all row, or a forbidden scope) as a table with a recommended scope for each, plus the rows to add to the config. Then asks whether to update the config: on **Yes**, adds the rows to its **Scopes** table right away. Never stages or commits |
 | `--force`, `-f` | Commits right away without asking. Passing it counts as your approval |
 | `--single-commit` | Puts all changes into one commit, except paths under **Fixed headers** in the config and `graphify-out/`, which keep their own commits |
 | `--skip-graphify` | Leaves changes under `graphify-out/` uncommitted |
@@ -81,6 +83,8 @@ The git steps run through `lazy-commit/scripts/lazy-commit.sh` (`stage`, `plan`,
 Run `/lazy-commit --init` to create `.agents/rules/git/commit-config.md` from [`lazy-commit/templates/commit-config.md`](lazy-commit/templates/commit-config.md). Every section is optional. A section you leave as its HTML comment keeps the default.
 
 Run `/lazy-commit --auto-setup` instead to get the same file already filled in for your repository. The skill surveys the tracked layout, the types and scopes of recent commits, commitlint and release configs, CI files and generated folders, then fills only the sections it has evidence for and lists what it set and why. Review the result before your next commit.
+
+Run `/lazy-commit --audit-scopes` later to find folders and files the **Scopes** table doesn't cover yet, such as a new app. The skill recommends a scope for each one from the scopes recent commits used for that folder, or the default naming, prints the table rows to add, and asks whether to add them to the config for you.
 
 | Section | Sets | Default |
 |---|---|---|
@@ -139,6 +143,8 @@ lazy-commit/
 │   │   └── guidelines.md         # QA and Deploy body rules, read only with those options
 │   └── templates/
 │       └── commit-config.md      # template written by --init and --auto-setup
+├── lazy-commit-audit-scopes/
+│   └── SKILL.md                  # alias: --audit-scopes
 ├── lazy-commit-force/
 │   └── SKILL.md                  # alias: --force
 ├── lazy-commit-guidelines/
