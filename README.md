@@ -124,31 +124,218 @@ For a filled-in example covering every section, see [`commit-config.sample.md`](
 
 ## Example
 
-```
-Proposed commits (2):
+### Config
 
-1. feat(api,web): add order status filter
+A short `.agents/rules/git/commit-config.md` for a repository with two apps and a shared UI library. Sections it leaves out keep their defaults.
+
+```markdown
+# Commit Config
+
+## Scopes
+
+| Path | Scope | Release |
+|---|---|---|
+| `apps/web/**` | `web` | yes |
+| `apps/api/**` | `api` | yes |
+| `libs/**` | `shared` | no |
+| `docs/**` | `docs` | no |
+| any other root-level file | none | no |
+| any other area | a short lowercase kebab-case name for that area; later commits to the area reuse it | no |
+
+Forbidden scopes:
+- `frontend`: too broad. Use `web`.
+
+## Fixed headers
+
+| When all of a commit's paths are under | Header |
+|---|---|
+| `docs/**` | `docs(docs): <subject>`, with only the subject derived from the diff |
+
+## Deploy
+
+- A path under `apps/<app>/` → that app.
+- A path under `libs/<lib>/` → every app that depends on that library.
+```
+
+### Changes
+
+The working tree on branch `feature/order-filter`:
+
+```
+M  apps/api/src/orders.ts
+M  apps/web/src/OrdersPage.tsx
+A  apps/web/src/StatusFilter.tsx
+M  libs/ui/src/Button.tsx
+M  docs/orders.md
+M  graphify-out/graph.json
+```
+
+### Results by option
+
+The commit messages below are examples: the skill writes the subjects from your paths and diffs.
+
+#### `/lazy-commit`
+
+Groups the changes by scope, merges the `api` and `web` changes because they are one feature, gives `docs/` its fixed header and puts `graphify-out/` last. It asks **Use these commits?** with this proposal in the preview:
+
+```
+Proposed commits (4):
+
+1. docs(docs): document the order status filter
+   Files (1):
+   M  docs/orders.md
+
+2. feat(api,web): add order status filter
    Files (3):
    M  apps/api/src/orders.ts
    M  apps/web/src/OrdersPage.tsx
    A  apps/web/src/StatusFilter.tsx
 
-2. chore(graphify): refresh knowledge graph
+3. fix(shared): keep the button focus ring visible
+   Files (1):
+   M  libs/ui/src/Button.tsx
+
+4. chore(graphify): refresh knowledge graph
    Files (1):
    M  graphify-out/graph.json
 ```
 
-With `--qa-guideline --deploy-guideline`, a releasing commit's message looks like this:
+On **Yes**, it prints a `Committing <i>/<n>: <header>` line per commit, then the new commits:
 
 ```
-feat(web): add order status filter
+e5f6a7b chore(graphify): refresh knowledge graph
+d4e5f6a fix(shared): keep the button focus ring visible
+c3d4e5f feat(api,web): add order status filter
+b2c3d4e docs(docs): document the order status filter
+```
+
+On **No**, give a reason (e.g. `split api and web`) and it proposes again.
+
+#### `--force` (`-f`, `/lazy-commit-force`)
+
+The same four commits, made without asking and without the `Committing` lines. The output is only the `git log` above.
+
+#### `--single-commit` (`-s`; `/lazy-commit-single` adds `--force`)
+
+Everything goes into one commit, except the **Fixed headers** paths and `graphify-out/`:
+
+```
+Proposed commits (3):
+
+1. feat(api,shared,web): add order status filter
+   Files (4):
+   M  apps/api/src/orders.ts
+   M  apps/web/src/OrdersPage.tsx
+   A  apps/web/src/StatusFilter.tsx
+   M  libs/ui/src/Button.tsx
+
+2. docs(docs): document the order status filter
+   Files (1):
+   M  docs/orders.md
+
+3. chore(graphify): refresh knowledge graph
+   Files (1):
+   M  graphify-out/graph.json
+```
+
+#### `--skip-graphify` (`-g`; `/lazy-commit-no-graphify` adds `--force`)
+
+Commits 1–3 of the default proposal, with this note above it. `graphify-out/graph.json` stays modified and unstaged:
+
+```
+graphify-out/ changes are left uncommitted (--skip-graphify).
+```
+
+#### `--qa-guideline --deploy-guideline` (`-qd`; `/lazy-commit-guidelines` adds `--force --skip-graphify`)
+
+Commits whose type releases (`feat`, `fix`, `perf`, `revert` by default) get `QA:` and `Deploy:` bodies. `docs(docs)` and `chore(graphify)` stay header-only. With `-q` or `-d` alone, only that list is added.
+
+```
+feat(api,web): add order status filter
 
 QA:
 1) web, Orders page: filter by "Status" and check that only orders with that status are listed
+2) api, GET /orders?status=shipped: check that only shipped orders are returned
 
 Deploy:
-1) web ("apps/web")
+1) api ("apps/api")
+2) web ("apps/web")
 ```
+
+```
+fix(shared): keep the button focus ring visible
+
+QA:
+1) web, Orders page: move to the "Apply" button with Tab and check that its focus ring is visible
+
+Deploy:
+1) web ("apps/web") — via shared "ui"
+```
+
+#### `--init` (`-i`)
+
+Writes the blank template and commits nothing:
+
+```
+Created .agents/rules/git/commit-config.md. Fill in the sections you need; a section left as its comment keeps the default.
+```
+
+If the config already exists: `.agents/rules/git/commit-config.md already exists; it was left unchanged.`
+
+#### `--auto-setup` (`-a`)
+
+Writes a config like the one above, filling only the sections the repository's history and tooling give evidence for. It commits nothing and lists that evidence:
+
+```
+Created .agents/rules/git/commit-config.md for this repository.
+Scopes: web, api, shared and docs rows; web and api release (from recent commit scopes and .github/workflows/deploy.yml)
+Fixed headers: docs/** uses docs(docs) (from the last 12 commits under docs/)
+Deploy: apps/web and apps/api, plus the apps that use libs/** (from .github/workflows/deploy.yml and package.json workspaces)
+Left at the default: Message rules, Grouping, Diff exclusions, Secrets, AI files, QA, Collapse.
+Review it before the next commit.
+```
+
+#### `--audit-scopes` (`-u`, `/lazy-commit-audit-scopes`)
+
+Say the repository also has `infra/` and `tools/scripts/`, which only the `any other area` row covers. The report:
+
+````
+| Relative path | Commit scope |
+|---|---|
+| `infra/**` | `infra` |
+| `tools/**` | `tools` |
+
+```markdown
+| `infra/**` | `infra` | no |
+| `tools/**` | `tools` | no |
+```
+````
+
+It then asks **Update .agents/rules/git/commit-config.md with these scopes?** On **Yes**, it adds the rows above the `any other ...` rows:
+
+```
+Updated .agents/rules/git/commit-config.md: 2 rows added, 0 rows changed.
+```
+
+On **No**: `Config left unchanged.`
+
+#### `--normalize-scope` (`-ns`, `/lazy-commit-normalize-scope`)
+
+Say recent commits used `ui` for `libs/ui/`, which the table maps to `shared`. The report:
+
+```
+| Relative path | Current scope | Normalized scope | Reason |
+|---|---|---|---|
+| `libs/ui/**` | `ui` | `shared` | synonym `ui` |
+```
+
+Below it comes the resulting **Scopes** table, whose forbidden scopes now include ``- `ui`: renamed to `shared`.`` It then asks **Update .agents/rules/git/commit-config.md with these normalized scopes?** On **Yes**:
+
+```
+Updated .agents/rules/git/commit-config.md: 0 scopes renamed, 0 rows removed, 0 Release values changed, 1 scopes forbidden.
+```
+
+Past commits keep `ui`; later commits use `shared`.
 
 ## Layout
 
@@ -175,6 +362,7 @@ lazy-commit/
 │   └── SKILL.md                  # alias: --force --skip-graphify
 ├── lazy-commit-normalize-scope/
 │   └── SKILL.md                  # alias: --normalize-scope
-└── lazy-commit-single/
-    └── SKILL.md                  # alias: --force --single-commit
+├── lazy-commit-single/
+│   └── SKILL.md                  # alias: --force --single-commit
+└── commit-config.sample.md       # filled-in example config for a monorepo
 ```
