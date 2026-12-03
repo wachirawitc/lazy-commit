@@ -3,9 +3,9 @@
 #
 #   bash lazy-commit.sh init [<path>]
 #   bash lazy-commit.sh survey
-#   bash lazy-commit.sh stage  [--skip-graphify] [--secret <glob>]... [--full]
-#   bash lazy-commit.sh plan   [--skip-graphify] [--max-header <n>] [--unit <dir>/]... [--commit] < plan
-#   bash lazy-commit.sh commit [--skip-graphify]
+#   bash lazy-commit.sh stage  [--skip-graphify] [--allow-default-branch] [--secret <glob>]... [--full]
+#   bash lazy-commit.sh plan   [--skip-graphify] [--allow-default-branch] [--max-header <n>] [--unit <dir>/]... [--commit] < plan
+#   bash lazy-commit.sh commit [--skip-graphify] [--allow-default-branch]
 #
 # Output starting with "stop:" means the workflow must stop; "error:" lines mean the plan must be
 # fixed; "changed:", "mismatch:" and "rejected:" are commit outcomes described in SKILL.md.
@@ -31,13 +31,14 @@ g() { git -c core.quotePath=false -c core.safecrlf=false -c color.ui=false "$@";
 
 cmd=${1:-}
 [ $# -gt 0 ] && shift
-SKIP=0 FULL=0 MAXH=100 AND_COMMIT=0 INIT_PATH=""
+SKIP=0 FULL=0 MAXH=100 AND_COMMIT=0 ALLOW_DEFAULT=0 INIT_PATH=""
 : > "$TMP/secrets"
 : > "$TMP/units"
 while [ $# -gt 0 ]; do
   case "$1" in
     --skip-graphify) SKIP=1 ;;
     --full) FULL=1 ;;
+    --allow-default-branch) ALLOW_DEFAULT=1 ;;
     --commit) AND_COMMIT=1 ;;
     --secret|--unit|--max-header)
       [ $# -ge 2 ] || { out "error: $1 needs a value"; exit 1; }
@@ -68,15 +69,18 @@ stage_all() {
 
 graphify_pending() { [ -n "$(git status --porcelain -- graphify-out 2>/dev/null)" ]; }
 
-# Refuse states where committing would be wrong: no branch, the default branch, or an unfinished
+# Refuse states where committing would be wrong: no branch, the default branch (unless
+# --allow-default-branch), or an unfinished
 # merge/rebase/cherry-pick/revert (staging everything would mark conflicts resolved, and the plain
 # `git reset` used between commits would silently drop the merge).
 check_state() {
   BRANCH=$(git branch --show-current 2>/dev/null)
   [ -n "$BRANCH" ] || stop "Not on a branch (detached HEAD). Check out a branch, then run /lazy-commit again."
-  case "$BRANCH" in
-    main|master) stop "Committing to the default branch ($BRANCH) is not allowed." ;;
-  esac
+  if [ "$ALLOW_DEFAULT" = 0 ]; then
+    case "$BRANCH" in
+      main|master) stop "Committing to the default branch ($BRANCH) is not allowed. Pass --allow-default-branch to commit on it." ;;
+    esac
+  fi
   local p
   p=$(git rev-parse --git-path MERGE_HEAD)
   [ -e "$p" ] && stop "A merge is in progress. Finish it with git commit (or git merge --abort), then run /lazy-commit again."

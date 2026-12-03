@@ -1,8 +1,8 @@
 # QA and Deploy bodies
 
-Read this only with `--qa-guideline` or `--deploy-guideline`. A commit gets a body only when its type releases (**Message rules**; by default `feat`, `fix`, `perf`, `revert`). Every other commit, including the `graphify-out/` commit, keeps a header-only message.
+Read this only with `--qa-guideline` or `--deploy-guideline`. A commit gets a body only when its type releases (**Message rules**; by default `feat`, `fix`, `perf`, `revert`). Every other commit, including the `graphify-out/` commit, gets no `QA:` or `Deploy:` list.
 
-The body goes in the plan between the commit's `=== <header>` line and its `--- files` line. With both options, it is the `QA:` list, one blank line, then the `Deploy:` list. `plan` shows it in the proposal and `commit` writes it after one blank line below the header, with nothing after it:
+The body goes in the plan between the commit's `=== <header>` line and its `--- files` line. With both options, it is the `QA:` list, one blank line, then the `Deploy:` list; with `--body` too, the `--body` text comes first, followed by one blank line. `plan` shows it in the proposal and `commit` writes it after one blank line below the header, with nothing after it:
 
 ```
 === feat(web): add order status filter
