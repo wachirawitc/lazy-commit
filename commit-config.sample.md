@@ -10,6 +10,7 @@ Repository settings for `/lazy-commit`. The skill reads the sections below by na
 
 ## Message rules
 
+<!-- This sample ships no rules file: point this at your own, or leave the section as a comment to use the commitlint defaults. -->
 `.agents/rules/git/lint-rules.md`
 
 ## Grouping
@@ -76,7 +77,7 @@ Example: `1) web, Orders page: filter by "Status" and check that only orders wit
 - A path under `libs/<lib>/` → every app whose `apps/<app>/package.json` depends on that library's package (the `name` in `libs/<lib>/package.json`), directly or through another library.
 - A `db/migrations/**` path → an item to run that script on the target environment's database before deploying the apps; list it first.
 
-Item format: `<app> ("apps/<app>")`, adding ` — via shared "<library>"` when only a library change makes the app deployable, or for a script: `run "db/migrations/<file>.sql" on the database`.
+Item format: `<app> ("apps/<app>")`, adding ` — via shared "<library>"` when only a library change makes the app deployable, or for a script: `run "db/migrations/<file>.sql" on the target environment's database`.
 
 ## Collapse
 

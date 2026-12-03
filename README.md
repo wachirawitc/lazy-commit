@@ -39,7 +39,7 @@ The alias skills call `lazy-commit` and need it installed at `~/.claude/skills/l
 
 ## First-time use
 
-In a Claude Code session started inside your repository, on a branch other than `main` or `master`:
+In a Claude Code session started inside your repository, on a branch other than `main` or `master` (or pass `--allow-default-branch`):
 
 ```text
 /lazy-commit --auto-setup
@@ -49,7 +49,7 @@ In a Claude Code session started inside your repository, on a branch other than 
 Run the first command once to create the config from your repository, then review the file it writes. Run the second whenever you want to commit, check the proposed commits and answer **Yes**. The steps in detail:
 
 1. **Load the skills.** Start a new Claude Code session after copying the folders, then type `/lazy` and check that `/lazy-commit` and its aliases are listed.
-2. **Open a repository on a working branch.** Run Claude Code from inside the repository. The skill refuses to commit on `main` or `master`, so check out a feature or development branch first.
+2. **Open a repository on a working branch.** Run Claude Code from inside the repository. The skill refuses to commit on `main` or `master` unless you pass `--allow-default-branch`, so check out a feature or development branch first.
 3. **Run `/lazy-commit --auto-setup` (recommended).** It surveys your folders, recent commits, commitlint, release and CI configs, and generated folders, then writes `.agents/rules/git/commit-config.md` with only the sections it found evidence for: scopes, release rules, deployable projects and so on. It lists what it set and why, and it never stages or commits. Read the file and fix anything it got wrong. If a config already exists, it stops without changing it; run `/lazy-commit-audit-scopes` to fill in missing scopes instead. Without a config the skill still works, but it falls back to the defaults in [Project config](#project-config), which may not match your repository's scope names or release rules. Use `/lazy-commit --init` only if you want to fill in a blank template yourself.
 4. **Make your first commits.** The skill stages every change in the working tree, untracked files included, so set aside anything you don't want committed first. Run `/lazy-commit`. Check each proposed header and file list, answer **Yes** to commit, or **No** with a reason to get a revised proposal. If you created the config in step 3, it is committed along with your other changes.
 5. **Later on.** Once the proposals look right, use `/lazy-commit-force` to skip the approval step. When you add new folders or apps, run `/lazy-commit-audit-scopes` to give them scopes.
@@ -57,7 +57,7 @@ Run the first command once to create the config from your repository, then revie
 ## Usage
 
 ```
-/lazy-commit [--init|-i [path]] [--auto-setup|-a] [--audit-scopes|-u] [--normalize-scope|-ns] [--force|-f] [--single-commit|-s] [--skip-graphify|-g] [--qa-guideline|-q] [--deploy-guideline|-d] [additional instructions]
+/lazy-commit [--init|-i [path]] [--auto-setup|-a] [--audit-scopes|-u] [--normalize-scope|-ns] [--force|-f] [--single-commit|-s] [--split-by-type|-t] [--skip-graphify|-g] [--body|-b] [--qa-guideline|-q] [--deploy-guideline|-d] [--allow-default-branch|-m] [additional instructions]
 ```
 
 | Option | Effect |
@@ -68,9 +68,12 @@ Run the first command once to create the config from your repository, then revie
 | `--normalize-scope`, `-ns` | Lists the scopes the config's **Scopes** table and recent commits name inconsistently (not kebab-case, two names for one area, duplicate, redundant or stale rows, mismatched Release values) with the normalized scope for each. Then asks whether to update the config: on **Yes**, fixes its **Scopes** section and adds retired names to the forbidden scopes, so later commits stop reusing them. Never stages, commits or rewrites past commits |
 | `--force`, `-f` | Commits right away without asking. Passing it counts as your approval |
 | `--single-commit`, `-s` | Puts all changes into one commit, except paths under **Fixed headers** in the config and `graphify-out/`, which keep their own commits |
+| `--split-by-type`, `-t` | Splits each scope's changes into one commit per type, e.g. `feat(api)` for the code and `test(api)` for its tests. Atomic paths stay in one commit. Ignored with `--single-commit` |
 | `--skip-graphify`, `-g` | Leaves changes under `graphify-out/` uncommitted |
+| `--body`, `-b` | Adds a short body to each commit saying what changed and why, except `chore(graphify)` and commits with a full fixed header |
 | `--qa-guideline`, `-q` | Adds a `QA:` list of test checks to the body of each releasing commit |
 | `--deploy-guideline`, `-d` | Adds a `Deploy:` list of projects and database scripts to the body of each releasing commit |
+| `--allow-default-branch`, `-m` | Allows committing on `main` or `master`, which the skill otherwise refuses |
 
 Short options can be combined, e.g. `/lazy-commit -fs` is `--force --single-commit`. A dash token with any other letter, such as `-fx`, is read as part of the instructions, not as options. `-ns` is the exception: it works only on its own, never combined. Anything else you type is passed to the skill as extra instructions, for example `/lazy-commit put the docs changes in one commit`.
 
@@ -85,13 +88,13 @@ The git steps run through `lazy-commit/scripts/lazy-commit.sh` (`stage`, `plan`,
 ### Grouping rules
 
 - Changes under an *atomic path*, set in the config, always go into one commit.
-- All other changes are grouped by scope. Groups that form one logical change are merged.
+- All other changes are grouped by scope. Groups that form one logical change are merged. With `--split-by-type`, each group is then split into one commit per type.
 - `graphify-out/` always gets its own last commit, `chore(graphify): refresh knowledge graph`.
 - Commit order: atomic commits first, then the rest sorted alphabetically by header, then `graphify-out/`.
 
 ### Safety
 
-- Refuses to commit on `main` or `master`, on a detached HEAD, or while a merge, rebase, cherry-pick or revert is unfinished or a file has unresolved conflicts.
+- Refuses to commit on `main` or `master` (unless `--allow-default-branch`), on a detached HEAD, or while a merge, rebase, cherry-pick or revert is unfinished or a file has unresolved conflicts.
 - Blocks secret-looking paths: `.env`, `.env.*` (except `.env.example`), `*.pfx`, `*.p12`, `*.key`, `*.pem`, plus any patterns in the config.
 - Never uses `--no-verify`, `--amend`, `push`, `reset --hard`, `checkout -- .` or `clean`.
 - Never adds trailers such as `Co-Authored-By` or `Signed-off-by`, and never mentions AI in commit messages. A commit with the config's **AI files** scope may only name the agent or skill files it changes.
@@ -238,6 +241,33 @@ Proposed commits (3):
    M  graphify-out/graph.json
 ```
 
+#### `--split-by-type` (`-t`)
+
+If the change also touched `apps/api/src/orders.test.ts`, the default proposal puts the test in commit 2 with the code. With `-t`, it gets its own `test` commit:
+
+```
+2. feat(api,web): add order status filter
+   Files (3):
+   M  apps/api/src/orders.ts
+   M  apps/web/src/OrdersPage.tsx
+   A  apps/web/src/StatusFilter.tsx
+
+3. test(api): cover the order status filter
+   Files (1):
+   M  apps/api/src/orders.test.ts
+```
+
+#### `--body` (`-b`)
+
+Every commit except `chore(graphify)` gets a short body saying what changed and why. With `-q` or `-d`, the `QA:` and `Deploy:` lists follow it.
+
+```
+fix(shared): keep the button focus ring visible
+
+The focus ring was hidden by an outline reset in the button styles,
+so keyboard users could not see which button had focus.
+```
+
 #### `--skip-graphify` (`-g`; `/lazy-commit-no-graphify` adds `--force`)
 
 Commits 1–3 of the default proposal, with this note above it. `graphify-out/graph.json` stays modified and unstaged:
@@ -248,7 +278,7 @@ graphify-out/ changes are left uncommitted (--skip-graphify).
 
 #### `--qa-guideline --deploy-guideline` (`-qd`; `/lazy-commit-guidelines` adds `--force --skip-graphify`)
 
-Commits whose type releases (`feat`, `fix`, `perf`, `revert` by default) get `QA:` and `Deploy:` bodies. `docs(docs)` and `chore(graphify)` stay header-only. With `-q` or `-d` alone, only that list is added.
+Commits whose type releases (`feat`, `fix`, `perf`, `revert` by default) get `QA:` and `Deploy:` bodies. `docs(docs)` and `chore(graphify)` get neither list. With `-q` or `-d` alone, only that list is added.
 
 ```
 feat(api,web): add order status filter
