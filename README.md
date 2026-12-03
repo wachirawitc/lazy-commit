@@ -37,6 +37,23 @@ Copy-Item -Recurse lazy-commit, lazy-commit-force, lazy-commit-no-graphify, lazy
 
 The alias skills call `lazy-commit` and need it installed at `~/.claude/skills/lazy-commit/`. The skill needs git 2.25 or later and bash (on Windows, the Git Bash that Claude Code uses).
 
+## First-time use
+
+In a Claude Code session started inside your repository, on a branch other than `main` or `master`:
+
+```text
+/lazy-commit --auto-setup
+/lazy-commit
+```
+
+Run the first command once to create the config from your repository, then review the file it writes. Run the second whenever you want to commit, check the proposed commits and answer **Yes**. The steps in detail:
+
+1. **Load the skills.** Start a new Claude Code session after copying the folders, then type `/lazy` and check that `/lazy-commit` and its aliases are listed.
+2. **Open a repository on a working branch.** Run Claude Code from inside the repository. The skill refuses to commit on `main` or `master`, so check out a feature or development branch first.
+3. **Run `/lazy-commit --auto-setup` (recommended).** It surveys your folders, recent commits, commitlint, release and CI configs, and generated folders, then writes `.agents/rules/git/commit-config.md` with only the sections it found evidence for: scopes, release rules, deployable projects and so on. It lists what it set and why, and it never stages or commits. Read the file and fix anything it got wrong. If a config already exists, it stops without changing it; run `/lazy-commit-audit-scopes` to fill in missing scopes instead. Without a config the skill still works, but it falls back to the defaults in [Project config](#project-config), which may not match your repository's scope names or release rules. Use `/lazy-commit --init` only if you want to fill in a blank template yourself.
+4. **Make your first commits.** The skill stages every change in the working tree, untracked files included, so set aside anything you don't want committed first. Run `/lazy-commit`. Check each proposed header and file list, answer **Yes** to commit, or **No** with a reason to get a revised proposal. If you created the config in step 3, it is committed along with your other changes.
+5. **Later on.** Once the proposals look right, use `/lazy-commit-force` to skip the approval step. When you add new folders or apps, run `/lazy-commit-audit-scopes` to give them scopes.
+
 ## Usage
 
 ```
